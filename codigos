@@ -1,0 +1,16 @@
+apagando o git atual 
+git config --global --unset user.name
+git config --global --unset user.email
+
+colocando o atual 
+git config --global user.name "leokenta"
+git config --global user.email "leonardo.kenta02@gmail.com"
+
+git init
+git add .
+git commit -m "Entrega do desafio pratico da vaga"
+git branch -M main
+git remote add origin https://github.com/SEU_USUARIO/NOME_DO_REPOSITORIO.git
+git push -u origin main
+
+

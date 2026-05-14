@@ -1,0 +1,183 @@
+FAZENDO DESAFIO USANDO XAMPP
+
+1- ORGANIZAR OS AMBIENTES
+
+
+instalar o XAMPP
+instalar o phpmyadmin
+instalar o vscode
+
+
+VERIFICAÇÕES 
+verificar se a porta do xampp estao no mesmo do php (padrao 3306)
+caso nao esteja 
+ir na pasta (C:\xampp\phpMyAdmin) abrir o arquivo (config.inc.php) verificar essa pasta ($cfg['Servers'][$i]['port'] = '3306';)
+após estar tudo certo (LIGAR O APACHE E MYSQL) E criar o banco de dados.
+entrar no painel do PHP (http://localhost/phpmyadmin)
+clicar em 'NOVO' dar o nome do bando de dados, depois em 'SQL', e colocar o codigo do banco.
+
+
+
+
+
+CREATE TABLE solicitacoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    titulo VARCHAR(100) NOT NULL,
+    descricao TEXT NOT NULL,
+    status VARCHAR(50) DEFAULT 'Pendente'
+);
+
+
+
+
+
+abra a pasta amarela do windows ir em (C:\xampp\htdocs)
+dentro dessa pasta crie uma pasta (api_teste), dentro da pasta crie um arquivo (api.php).
+dentro do arquivo :
+
+
+
+
+
+<?php
+// Deixa a porta aberta para o React entrar
+
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
+header("Content-Type: application/json");
+
+// A chave da gaveta (Cuidado com a porta 3308)
+
+$pdo = new PDO("mysql:host=127.0.0.1;port=3306;dbname=sistema_manutencao", "root", "");
+
+$method = $_SERVER['REQUEST_METHOD'];
+
+// Se a tela pedir para LER os dados
+
+if ($method === 'GET') {
+    $stmt = $pdo->query("SELECT * FROM solicitacoes");
+    echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
+} 
+// Se a tela pedir para SALVAR um dado novo
+
+elseif ($method === 'POST') {
+    $data = json_decode(file_get_contents("php://input"));
+    $stmt = $pdo->prepare("INSERT INTO solicitacoes (titulo, descricao) VALUES (?, ?)");
+    $stmt->execute([$data->titulo, $data->descricao]);
+    echo json_encode(["message" => "Criado com sucesso"]);
+} 
+// Se a tela pedir para ATUALIZAR (marcar como concluído)
+
+elseif ($method === 'PUT') {
+    $data = json_decode(file_get_contents("php://input"));
+    $stmt = $pdo->prepare("UPDATE solicitacoes SET status = 'Concluido' WHERE id = ?");
+    $stmt->execute([$data->id]);
+    echo json_encode(["message" => "Atualizado com sucesso"]);
+}
+elseif ($method === 'DELETE') {
+    $data = json_decode(file_get_contents("php://input"));
+
+    $stmt = $pdo->prepare("DELETE FROM solicitacoes WHERE id = ?");
+    $stmt->execute([$data->id]);
+
+    echo json_encode(["message" => "Removido com sucesso"]);
+}
+?>
+
+
+verificar se esta tudo certo 
+no navegador coloque (localhost/api_teste/api.php)
+
+NO desktop crie uma pasta (projeto_teste)
+abra no vscode (code .)
+abra um terminal (new terminal)
+coloque (npm create vite@latest front_teste -- --template react)
+(para iniciar quando parar 'npm run dev')
+abra a pasta (src/app.jsx) apague tudo e coloque :
+
+
+
+
+
+
+
+import { useState, useEffect } from 'react';
+
+function App() {
+  const [solicitacoes, setSolicitacoes] = useState([]);
+  const [titulo, setTitulo] = useState('');
+  const [descricao, setDescricao] = useState('');
+
+  const carregarDados = async () => {
+    try {
+      const response = await fetch('http://localhost/api_teste/api.php');
+      const data = await response.json();
+      setSolicitacoes(data);
+    } catch (error) {
+      console.log("Erro:", error);
+    }
+  };
+
+  useEffect(() => {
+    carregarDados();
+  }, []);
+
+  const cadastrar = async (e) => {
+    e.preventDefault(); 
+    await fetch('http://localhost/api_teste/api.php', {
+      method: 'POST',
+      body: JSON.stringify({ titulo, descricao })
+    });
+    setTitulo('');
+    setDescricao('');
+    carregarDados();
+  };
+
+  const concluir = async (id) => {
+    await fetch('http://localhost/api_teste/api.php', {
+      method: 'PUT',
+      body: JSON.stringify({ id })
+    });
+    carregarDados();
+  };
+
+  return (
+    <div style={{ padding: '30px', fontFamily: 'Arial' }}>
+      <h1>Sistema de Manutenção</h1>
+      
+      <form onSubmit={cadastrar} style={{ marginBottom: '20px' }}>
+        <input placeholder="Título (ex: TV Quebrada)" value={titulo} onChange={e => setTitulo(e.target.value)} required style={{ marginRight: '10px', padding: '5px' }} />
+        <input placeholder="Descrição detalhada" value={descricao} onChange={e => setDescricao(e.target.value)} required style={{ marginRight: '10px', padding: '5px', width: '300px' }} />
+        <button type="submit" style={{ padding: '6px 15px', cursor: 'pointer' }}>Salvar</button>
+      </form>
+
+      <ul style={{ padding: 0 }}>
+        {solicitacoes.map(sol => (
+          <li key={sol.id} style={{ border: '1px solid #ccc', margin: '10px 0', padding: '15px', listStyle: 'none' }}>
+            <p><strong>{sol.titulo}</strong> | Status: <span style={{ color: sol.status === 'Pendente' ? 'red' : 'green' }}>{sol.status}</span></p>
+            <p>{sol.descricao}</p>
+            {sol.status === 'Pendente' && (
+              <button onClick={() => concluir(sol.id)} style={{ cursor: 'pointer' }}>Resolver</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+export default App;
+
+
+
+
+
+
+Segure o Ctrl e clique no link verde http://localhost:5173/ que vai aparecer. Teste a tela!
+abra um terminal.
+Digite um por vez e aperte Enter:
+git init
+git add . 
+git commit -m "Meu teste finalizado"
+git branch -M main
+git remote add origin COLOQUE_SEU_LINK_AQUI (Cole o link do GitHub aqui).
+git push -u origin main (Vai abrir a tela pedindo para logar, é só logar).
